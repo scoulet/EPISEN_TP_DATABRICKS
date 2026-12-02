@@ -1,8 +1,8 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # TP1 — Corrigé enseignant
+# MAGIC # TP1 — Instructor solution
 # MAGIC
-# MAGIC Corrigé indépendant : exécutez-le du début à la fin après avoir attaché un compute.
+# MAGIC Standalone solution: run it from start to finish after attaching compute.
 
 # COMMAND ----------
 
@@ -12,13 +12,13 @@
 
 from pyspark.sql import functions as F
 
-print("Version Spark :", spark.version)
+print("Spark version:", spark.version)
 
 discovery = spark.createDataFrame(
     [
-        ("SVC-URG", "Urgences", 12),
-        ("SVC-CAR", "Cardiologie", 18),
-        ("SVC-PED", "Pédiatrie", 9),
+        ("SVC-URG", "Emergency", 12),
+        ("SVC-CAR", "Cardiology", 18),
+        ("SVC-PED", "Pediatrics", 9),
     ],
     ["service_id", "service_name", "beds"],
 )
@@ -32,10 +32,10 @@ display(large_services)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Admissions synthétiques
+# MAGIC ## Synthetic admissions
 # MAGIC
-# MAGIC `count` déclenche un job Spark. `limit`, `select` et `filter` construisent un
-# MAGIC plan tant qu'une action n'est pas demandée.
+# MAGIC `count` triggers a Spark job. `limit`, `select`, and `filter` build a plan
+# MAGIC until an action is requested.
 
 # COMMAND ----------
 
@@ -48,7 +48,7 @@ display(admissions.limit(10))
 
 assert admission_count > PROFILES["small"]
 assert "patient_token" in admissions.columns
-print("OK —", admission_count, "lignes, doublons inclus.")
+print("OK —", admission_count, "rows, including duplicates.")
 
 # COMMAND ----------
 
@@ -62,10 +62,10 @@ display(young_admissions.limit(10))
 
 classified = admissions.withColumn(
     "age_group",
-    F.when(F.col("age") < 18, F.lit("mineur")).otherwise(F.lit("adulte")),
+    F.when(F.col("age") < 18, F.lit("minor")).otherwise(F.lit("adult")),
 )
 assert classified.filter(
-    (F.col("age") < 18) & (F.col("age_group") != "mineur")
+    (F.col("age") < 18) & (F.col("age_group") != "minor")
 ).count() == 0
 display(classified.select("admission_id", "age", "age_group").limit(10))
 
@@ -78,9 +78,9 @@ display(service_counts.orderBy(F.desc("n")).limit(5))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Sauvegarde optionnelle
+# MAGIC ## Optional write
 # MAGIC
-# MAGIC Activez uniquement après configuration d'un volume accessible.
+# MAGIC Enable only after configuring an accessible volume.
 
 # COMMAND ----------
 
@@ -99,8 +99,8 @@ if WRITE_ENABLED:
     )
     assert reloaded.count() == classified.count()
     reloaded.printSchema()
-    print("OK — écriture et relecture CSV.")
+    print("OK — CSV write and read-back.")
 else:
-    print("Repli en mémoire : aucune écriture demandée.")
+    print("In-memory fallback: no write requested.")
 
-print("TP1 corrigé terminé.")
+print("TP1 solution complete.")

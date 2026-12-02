@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contrôles statiques légers : structure, TODO et marqueurs Databricks."""
+"""Lightweight static checks: structure, TODOs, and Databricks markers."""
 
 from pathlib import Path
 import re
@@ -20,19 +20,19 @@ required = {
 }
 missing = sorted(required.difference(path.name for path in NOTEBOOKS.glob("*.py")))
 if missing:
-    print("Fichiers manquants :", ", ".join(missing))
+    print("Missing files:", ", ".join(missing))
     sys.exit(1)
 
 for path in sorted(NOTEBOOKS.glob("*.py")):
     text = path.read_text(encoding="utf-8")
     if "# COMMAND ----------" not in text and "# MAGIC" not in text:
-        raise AssertionError(f"{path}: format notebook Databricks absent")
+        raise AssertionError(f"{path}: missing Databricks notebook format")
     if "_etudiant.py" in path.name and "# TODO" not in text:
-        raise AssertionError(f"{path}: aucun TODO étudiant")
+        raise AssertionError(f"{path}: no student TODO")
     if "_corrige.py" in path.name and "# TODO" in text:
-        raise AssertionError(f"{path}: un TODO subsiste dans le corrigé")
+        raise AssertionError(f"{path}: a TODO remains in the solution")
     syntax_markers = re.findall(r"(?m)^# (?:MAGIC )?SOLVE(?:D)?", text)
     if any("SOLVE" in marker for marker in syntax_markers):
-        raise AssertionError(f"{path}: marqueur de correction inattendu")
+        raise AssertionError(f"{path}: unexpected solution marker")
 
-print(f"OK — {len(list(NOTEBOOKS.glob('*.py')))} notebooks présents et structurés.")
+print(f"OK — {len(list(NOTEBOOKS.glob('*.py')))} notebooks present and structured.")

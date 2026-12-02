@@ -1,15 +1,15 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # TP1 — Découvrir Databricks et PySpark
+# MAGIC # TP1 — Discover Databricks and PySpark
 # MAGIC
-# MAGIC **Durée : 3 h — données 100 % synthétiques.**
+# MAGIC **Duration: 3 h — 100% synthetic data.**
 # MAGIC
-# MAGIC À la fin de cette séance, vous saurez naviguer dans un notebook, décrire un
-# MAGIC DataFrame, effectuer des actions simples et comprendre pourquoi Spark ne
-# MAGIC travaille pas comme une liste Python classique.
+# MAGIC By the end of this session, you will know how to navigate a notebook,
+# MAGIC describe a DataFrame, perform simple actions, and understand why Spark does
+# MAGIC not work like a regular Python list.
 # MAGIC
-# MAGIC Exécutez les cellules dans l'ordre avec `Maj+Entrée`. Une erreur donnée par un
-# MAGIC contrôle est attendue tant qu'un `TODO` n'est pas résolu.
+# MAGIC Run the cells in order with `Shift+Enter`. An error raised by a check is
+# MAGIC expected until a `TODO` is resolved.
 
 # COMMAND ----------
 
@@ -18,106 +18,104 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 0. Prise en main — 15 min
+# MAGIC ## 0. Getting started — 15 min
 # MAGIC
-# MAGIC Un **notebook** organise du texte, du code et des résultats. Une cellule `md`
-# MAGIC explique une décision ; une cellule de code demande une action à Spark.
+# MAGIC A **notebook** organizes text, code, and results. A Markdown cell explains a
+# MAGIC decision; a code cell requests an action from Spark.
 # MAGIC
-# MAGIC Vérifiez le compute attaché, puis exécutez les deux lignes suivantes.
+# MAGIC Check the attached compute, then run the next two lines.
 
 # COMMAND ----------
 
-print("Version Spark :", spark.version)
-print("Notebook Databricks actif.")
+print("Spark version:", spark.version)
+print("Databricks notebook active.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Premier DataFrame — 30 min
+# MAGIC ## 1. First DataFrame — 30 min
 # MAGIC
-# MAGIC Un **DataFrame** est une table distribuée : il possède des colonnes nommées,
-# MAGIC des types et un plan d'exécution. Il ne faut pas le confondre avec une copie
-# MAGIC Python complète des données.
+# MAGIC A **DataFrame** is a distributed table: it has named columns, types, and an
+# MAGIC execution plan. It must not be confused with a complete Python copy of the
+# MAGIC data.
 
 # COMMAND ----------
 
 discovery = spark.createDataFrame(
     [
-        ("SVC-URG", "Urgences", 12),
-        ("SVC-CAR", "Cardiologie", 18),
-        ("SVC-PED", "Pédiatrie", 9),
+        ("SVC-URG", "Emergency", 12),
+        ("SVC-CAR", "Cardiology", 18),
+        ("SVC-PED", "Pediatrics", 9),
     ],
     ["service_id", "service_name", "beds"],
 )
 
-print("Colonnes :", discovery.columns)
+print("Columns:", discovery.columns)
 discovery.printSchema()
 display(discovery)
 
 # COMMAND ----------
 
-# TODO 1 — créez un filtre qui ne garde que les services avec plus de 10 lits.
-# Pourquoi ? Éviter de transférer plus de lignes que nécessaire dès qu'une règle
-# est connue.
-large_services = discovery  # Remplacez cette valeur par un filtre.
+# TODO 1 — create a filter that keeps only services with more than 10 beds.
+# Why? Avoid transferring more rows than necessary once a rule is known.
+large_services = discovery  # Replace this value with a filter.
 display(large_services)
 
 # COMMAND ----------
 
-# Auto-contrôle 1
+# Self-check 1
 assert set(large_services.select("service_id").rdd.flatMap(lambda x: x).collect()) == {
     "SVC-CAR",
     "SVC-URG",
-}, "Le filtre sur beds n'est pas encore correct."
-print("OK — filtre de services.")
+}, "The filter on beds is not correct yet."
+print("OK — service filter.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2. Charger le fil rouge — 25 min
+# MAGIC ## 2. Load the main dataset — 25 min
 # MAGIC
-# MAGIC Le générateur crée uniquement des identifiants fictifs. Il renvoie une
-# MAGIC opération **lazy** : aucune ligne n'est matérialisée tant qu'une action
-# MAGIC comme `count`, `show` ou une écriture n'est demandée.
+# MAGIC The generator creates only fictional identifiers. It returns a **lazy**
+# MAGIC operation: no row is materialized until an action such as `count`, `show`,
+# MAGIC or a write is requested.
 
 # COMMAND ----------
 
 admissions = build_admissions(profile="small")
 services = build_services()
 
-print("Exemples de colonnes :", admissions.columns)
+print("Example columns:", admissions.columns)
 admissions.printSchema()
 display(admissions.limit(10))
 
 # COMMAND ----------
 
-# TODO 2 — comptez les lignes. Interrogez aussi le plan physique avec explain().
-# Pour cette taille, count() est une action rapide et utile pour confirmer le jeu.
+# TODO 2 — count the rows. Also inspect the physical plan with explain().
+# At this scale, count() is a fast and useful action for confirming the dataset.
 admission_count = 0
-print("Nombre de lignes :", admission_count)
-# TODO 2bis — appelez admissions.explain() sur la ligne suivante.
+print("Row count:", admission_count)
+# TODO 2bis — call admissions.explain() on the next line.
 
 # COMMAND ----------
 
-assert admission_count > PROFILES["small"], "Incluez aussi les doublons dans count()."
+assert admission_count > PROFILES["small"], "Include duplicates in count() as well."
 assert "patient_token" in admissions.columns
-print("OK — admissions générées et compteur cohérent.")
+print("OK — admissions generated and count is consistent.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Sélectionner et filtrer — 35 min
+# MAGIC ## 3. Select and filter — 35 min
 # MAGIC
-# MAGIC `select` limite les colonnes ; `filter` limite les lignes. Ces opérations
-# MAGIC permettent de réduire progressivement les données utiles, sans modifier la
-# MAGIC source initiale.
+# MAGIC `select` limits columns; `filter` limits rows. These operations gradually
+# MAGIC reduce useful data without modifying the original source.
 
 # COMMAND ----------
 
 from pyspark.sql import functions as F
 
-# TODO 3 — gardez les colonnes admission_id, patient_token, service_code et age,
-# puis ne conservez que les âges strictement inférieurs à 30.
+# TODO 3 — keep admission_id, patient_token, service_code, and age, then keep only
+# ages strictly below 30.
 young_admissions = admissions  # TODO
 display(young_admissions.limit(10))
 
@@ -126,41 +124,41 @@ display(young_admissions.limit(10))
 check_columns(
     young_admissions,
     {"admission_id", "patient_token", "service_code", "age"},
-    "Sélection des jeunes patients fictifs",
+    "Selection of fictional young patients",
 )
 assert young_admissions.filter(F.col("age") >= 30).limit(1).count() == 0
-print("OK — sélection et filtre.")
+print("OK — selection and filter.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Ajouter une information — 25 min
+# MAGIC ## 4. Add information — 25 min
 # MAGIC
-# MAGIC `withColumn` ne « modifie » pas le DataFrame d'origine : il crée un nouveau
-# MAGIC plan enrichi. Une opération explicite est plus facile à vérifier qu'une
-# MAGIC transformation implicite.
+# MAGIC `withColumn` does not "modify" the original DataFrame: it creates a new,
+# MAGIC enriched plan. An explicit operation is easier to verify than an implicit
+# MAGIC transformation.
 
 # COMMAND ----------
 
-# TODO 4 — ajoutez age_group = "mineur" si age < 18, sinon "adulte".
-# Cet exercice sert uniquement à préparer un futur indicateur agrégé.
+# TODO 4 — add age_group = "minor" if age < 18, otherwise "adult".
+# This exercise only prepares for a future aggregate indicator.
 classified = admissions  # TODO
 display(classified.select("admission_id", "age", "age_group").limit(10))
 
 # COMMAND ----------
 
 assert "age_group" in classified.columns
-assert classified.filter(F.col("age") < 18).filter(F.col("age_group") != "mineur").count() == 0
-print("OK — catégorie d'âge.")
+assert classified.filter(F.col("age") < 18).filter(F.col("age_group") != "minor").count() == 0
+print("OK — age category.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. Sauvegarder puis relire — 30 min
+# MAGIC ## 5. Save, then read back — 30 min
 # MAGIC
-# MAGIC CSV est facile à ouvrir mais conserve des limites. La relecture est
-# MAGIC importante : une écriture réussie ne garantit pas encore que le schéma lu est
-# MAGIC celui attendu.
+# MAGIC CSV is easy to open but has limitations. Reading data back matters: a
+# MAGIC successful write does not yet guarantee that the read schema is the one
+# MAGIC expected.
 
 # COMMAND ----------
 
@@ -176,30 +174,30 @@ CSV_PATH = f"{OUTPUT_ROOT}/admissions_csv"
 # COMMAND ----------
 
 if WRITE_ENABLED:
-    # TODO 5 — écrivez classified en CSV avec en-tête et mode overwrite.
-    # TODO 5bis — relisez le fichier dans reloaded.
+    # TODO 5 — write classified as CSV with a header and overwrite mode.
+    # TODO 5bis — read the file back into reloaded.
     reloaded = None
     print(reloaded.printSchema())
     assert reloaded.count() == classified.count()
-    print("OK — écriture et relecture CSV.")
+    print("OK — CSV write and read-back.")
 else:
-    print("Écriture ignorée : le prérequis est un volume Unity Catalog accessible.")
-    print("À présenter oralement : inférence des types, schéma CSV et caractères séparateurs.")
+    print("Write skipped: an accessible Unity Catalog volume is required.")
+    print("Discuss orally: type inference, CSV schema, and separator characters.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. Défi, vérification et bilan — 20 min
+# MAGIC ## 6. Challenge, verification, and recap — 20 min
 # MAGIC
-# MAGIC 1. Affichez les cinq services les plus fréquents **sans convertir tout le
-# MAGIC DataFrame en liste Python**.
-# MAGIC 2. Expliquez la différence entre transformation et action.
-# MAGIC 3. Citez une information que le CSV ne conserve pas aussi bien qu'un format
-# MAGIC typé.
+# MAGIC 1. Display the five most frequent services **without converting the entire
+# MAGIC DataFrame to a Python list**.
+# MAGIC 2. Explain the difference between a transformation and an action.
+# MAGIC 3. Name one piece of information CSV does not preserve as well as a typed
+# MAGIC format.
 
 # COMMAND ----------
 
-# TODO 6 — calculez un DataFrame service_counts avec les colonnes service_code et n.
+# TODO 6 — compute a service_counts DataFrame with service_code and n columns.
 service_counts = admissions  # TODO
 display(service_counts.orderBy(F.desc("n")).limit(5))
 
@@ -207,5 +205,5 @@ display(service_counts.orderBy(F.desc("n")).limit(5))
 
 check_columns(service_counts, {"service_code", "n"})
 assert service_counts.count() > 1
-print("OK — agrégation par service.")
-print("Bilan : vos données ont transité de la génération au filtrage, sans collecte globale.")
+print("OK — aggregation by service.")
+print("Recap: your data went from generation to filtering without global collection.")

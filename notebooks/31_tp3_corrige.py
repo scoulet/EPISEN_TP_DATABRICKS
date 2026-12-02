@@ -1,8 +1,8 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # TP3 — Corrigé enseignant
+# MAGIC # TP3 — Instructor solution
 # MAGIC
-# MAGIC Pipeline indépendant Bronze → Silver → Gold avec branche Delta optionnelle.
+# MAGIC Standalone Bronze → Silver → Gold pipeline with an optional Delta branch.
 
 # COMMAND ----------
 
@@ -97,16 +97,16 @@ quality_checks = {
     "known_services": silver_df.filter(F.col("service_name").isNull()).count() == 0,
 }
 assert all(quality_checks.values())
-print("Contrôles qualité :", quality_checks)
+print("Quality checks:", quality_checks)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Vue pseudonymisée
+# MAGIC ## Pseudonymized view
 # MAGIC
-# MAGIC Le préfixe pédagogique ne protège pas des identifiants prévisibles. En
-# MAGIC production, une clé serait gérée séparément dans un service de secrets, avec
-# MAGIC contrôle d'accès, rotation et évaluation de réidentification.
+# MAGIC The educational prefix does not protect predictable identifiers. In
+# MAGIC production, a key would be managed separately in a secrets service, with
+# MAGIC access control, rotation, and re-identification assessment.
 
 # COMMAND ----------
 
@@ -150,8 +150,8 @@ if WRITE_ENABLED:
             "version", "timestamp", "operation", "operationParameters"
         )
     )
-    print("OK — écritures Delta, mise à jour et historique.")
+    print("OK — Delta writes, update, and history.")
 else:
-    print("Repli en mémoire : le fonctionnement Delta n'est pas démontré.")
+    print("In-memory fallback: Delta behavior is not demonstrated.")
 
-print("TP3 corrigé terminé.")
+print("TP3 solution complete.")

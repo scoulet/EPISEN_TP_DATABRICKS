@@ -1,8 +1,8 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # TP2 — Corrigé enseignant
+# MAGIC # TP2 — Instructor solution
 # MAGIC
-# MAGIC Ce notebook exécute le TP2 complet et reste indépendant du notebook étudiant.
+# MAGIC This notebook runs the full TP2 and remains independent of the student notebook.
 
 # COMMAND ----------
 
@@ -17,7 +17,7 @@ raw_admissions = build_admissions(profile="small")
 services = build_services()
 
 inconsistent_case_count = raw_admissions.filter(
-    F.lower(F.col("admission_type_raw")) == "programme"
+    F.lower(F.col("admission_type_raw")) == "scheduled"
 ).count()
 assert inconsistent_case_count > 0
 display(raw_admissions.groupBy("admission_type_raw").count())
@@ -67,8 +67,8 @@ valid_rule = (
 valid_admissions = enriched.filter(valid_rule)
 rejected_admissions = enriched.filter(~valid_rule | valid_rule.isNull())
 assert valid_admissions.count() + rejected_admissions.count() == enriched.count()
-print("Lignes valides :", valid_admissions.count())
-print("Lignes rejetées :", rejected_admissions.count())
+print("Valid rows:", valid_admissions.count())
+print("Rejected rows:", rejected_admissions.count())
 
 # COMMAND ----------
 
@@ -87,7 +87,7 @@ service_metrics = (
 display(service_metrics.orderBy(F.desc("n")))
 
 repartitioned = valid_admissions.repartition(4, "service_code_normalized")
-print("Partitions logiques :", repartitioned.rdd.getNumPartitions())
+print("Logical partitions:", repartitioned.rdd.getNumPartitions())
 repartitioned.groupBy("service_code_normalized").count().explain()
 
 # COMMAND ----------
@@ -109,10 +109,10 @@ if WRITE_ENABLED:
     csv_read = spark.read.option("header", "true").csv(csv_path)
     parquet_read = spark.read.parquet(parquet_path)
     assert csv_read.count() == parquet_read.count() == valid_admissions.count()
-    print("Schéma CSV :", csv_read.schema.simpleString())
-    print("Schéma Parquet :", parquet_read.schema.simpleString())
+    print("CSV schema:", csv_read.schema.simpleString())
+    print("Parquet schema:", parquet_read.schema.simpleString())
     display(parquet_read.limit(10))
 else:
-    print("Repli en mémoire : comparaison de format non exécutée.")
+    print("In-memory fallback: format comparison not run.")
 
-print("TP2 corrigé terminé.")
+print("TP2 solution complete.")

@@ -1,65 +1,64 @@
-# EPISEN — TP Databricks
+# EPISEN — Databricks Lab Assignments
 
-Trois travaux pratiques progressifs de trois heures pour une introduction au Big
-Data avec Spark, PySpark et Databricks. Toutes les données sont **synthétiques et
-reproductibles** ; elles ne décrivent aucun patient réel.
+Three progressive three-hour lab assignments introducing Big Data with Spark,
+PySpark, and Databricks. All data is **synthetic and reproducible**; it does not
+describe any real patient.
 
-## Parcours
+## Learning path
 
-| TP | Sujet | Durée |
+| Lab | Topic | Duration |
 |---|---|---:|
-| [TP1](notebooks/10_tp1_etudiant.py) | Découvrir Databricks et les DataFrames | 3 h |
-| [TP2](notebooks/20_tp2_etudiant.py) | Nettoyer, joindre, agréger et comparer les formats | 3 h |
-| [TP3](notebooks/30_tp3_etudiant.py) | Construire un mini Lakehouse Bronze/Silver/Gold | 3 h |
+| [TP1](notebooks/10_tp1_etudiant.py) | Discover Databricks and DataFrames | 3 h |
+| [TP2](notebooks/20_tp2_etudiant.py) | Clean, join, aggregate, and compare formats | 3 h |
+| [TP3](notebooks/30_tp3_etudiant.py) | Build a small Bronze/Silver/Gold Lakehouse | 3 h |
 
-Chaque TP possède un corrigé exécutable et une
-[fiche enseignant](fiches/).
+Each lab includes an executable solution and an
+[instructor guide](fiches/).
 
-## Prise en main
+## Getting started
 
-1. Importez ou clonez le dépôt dans un **Git folder** Databricks.
-2. Attachez un compute compatible PySpark. Serverless convient si l'administrateur
-   du workspace le permet.
-3. Lancez `notebooks/00_verification_workspace.py`.
-4. Ouvrez le notebook étudiant du TP choisi.
-5. Pour les écritures, suivez [la préparation du workspace](docs/preparation_workspace.md).
+1. Import or clone the repository into a Databricks **Git folder**.
+2. Attach a PySpark-compatible compute resource. Serverless is suitable if the
+   workspace administrator allows it.
+3. Run `notebooks/00_verification_workspace.py`.
+4. Open the student notebook for the selected lab.
+5. For writes, follow the [workspace preparation guide](docs/preparation_workspace.md).
 
-Les notebooks sont au format **Python Databricks source** : les séparateurs
-`# COMMAND ----------` et les cellules markdown `# MAGIC` sont reconnus à
-l'importation. Ils peuvent également être ouverts comme fichiers Python ordinaires.
+The notebooks use **Databricks Python source** format: `# COMMAND ----------`
+separators and `# MAGIC` Markdown cells are recognized during import. They can
+also be opened as regular Python files.
 
-## Données
+## Data
 
-`notebooks/00_generateur.py` construit sans téléchargement :
+`notebooks/00_generateur.py` builds the following without downloading anything:
 
-- une table d'admissions hospitalières ;
-- un référentiel de services ;
-- des doublons, valeurs nulles, dates invalides et libellés incohérents.
+- a hospital admissions table;
+- a service reference table;
+- duplicates, null values, invalid dates, and inconsistent labels.
 
-Le profil `small` est le profil par défaut. Le profil `scale_demo` est facultatif
-et ne doit pas être lancé sans disposer d'un compute et d'un quota adaptés. Son
-volume réel doit être mesuré ; il n'est pas garanti d'atteindre exactement 2 Go
-pour tous les formats et taux de compression.
+The `small` profile is the default. The `scale_demo` profile is optional and
+should not be run without suitable compute and quota. Its actual volume must be
+measured; it is not guaranteed to reach exactly 2 GB for every format and
+compression ratio.
 
-## Limites explicites
+## Explicit limitations
 
-- Une pseudonymisation pédagogique ne vaut pas anonymisation.
-- Un hachage pédagogique simple ne protège pas des identifiants prévisibles en
-  production.
-- L'historique Delta du TP3 illustre les transactions et la traçabilité ; il ne
-  constitue pas une démonstration complète de chaque propriété ACID.
-- Sans autorisation d'écriture Unity Catalog, exécutez les variantes en mémoire.
-  Elles n'équivalent pas à un test de persistance Delta.
-- Les délais de session, les chemins Unity Catalog et les fonctions disponibles en
-  Free Edition doivent être confirmés sur le workspace réel.
+- Educational pseudonymization is not anonymization.
+- Delta history in TP3 illustrates transactions and traceability; it does not
+  provide a complete demonstration of every ACID property.
+- Without Unity Catalog write permission, run the in-memory variants. They are
+  not equivalent to a Delta persistence test.
+- Session timeouts, Unity Catalog paths, and features available in the Free
+  Edition must be confirmed in the actual workspace.
+- Simple educational hashing does not protect predictable production identifiers.
 
-## Validation locale
+## Local validation
 
-Les notebooks source peuvent être contrôlés hors Databricks avec :
+The source notebooks can be checked outside Databricks with:
 
 ```bash
 python3 -m compileall -q notebooks
 python3 scripts/check_notebooks.py
 ```
 
-Ces contrôles statiques ne remplacent pas un essai sur Databricks.
+These static checks do not replace a test on Databricks.

@@ -1,65 +1,65 @@
-# Fiche enseignant — TP3
+# Instructor Guide — TP3
 
-## Objectifs
+## Learning objectives
 
-- Attribuer une responsabilité claire à Bronze, Silver et Gold.
-- Construire un pipeline de bout en bout avec des rejets explicites.
-- Écrire en Delta quand un volume est disponible.
-- Observer une mise à jour et son historique.
-- Exprimer une qualité mesurable et réduire les données personnelles dans une vue.
+- Assign a clear responsibility to Bronze, Silver, and Gold.
+- Build an end-to-end pipeline with explicit rejects.
+- Write in Delta when a volume is available.
+- Observe an update and its history.
+- Express measurable quality and reduce personal data in a view.
 
-## Déroulé — 180 minutes
+## Schedule — 180 minutes
 
-| Exercice | Durée | Intention |
+| Exercise | Duration | Purpose |
 |---|---:|---|
-| Architecture et configuration | 15 min | Responsabilités et capacité du workspace |
-| Bronze | 25 min | Conservation fidèle et traçabilité d'ingestion |
-| Silver | 35 min | Contrat, déduplication, jointure et rejets |
-| Gold | 25 min | Granularité d'un indicateur |
-| Mise à jour Delta | 25 min | Transaction et historique |
-| Qualité et confidentialité | 35 min | Contrôles et minimisation |
-| Bilan | 20 min | Architecture, ACID, gouvernance |
+| Architecture and configuration | 15 min | Responsibilities and workspace capability |
+| Bronze | 25 min | Faithful preservation and ingestion traceability |
+| Silver | 35 min | Contract, deduplication, join, and rejects |
+| Gold | 25 min | Indicator granularity |
+| Delta update | 25 min | Transaction and history |
+| Quality and privacy | 35 min | Checks and minimization |
+| Recap | 20 min | Architecture, ACID, governance |
 | **Total** | **180 min** | |
 
-## Points à expliquer
+## Key teaching points
 
-- Bronze/Silver/Gold sont d'abord des niveaux de qualité et de responsabilité.
-  Les chemins ou tables séparés en sont une matérialisation possible.
-- Un rejet est une donnée à diagnostiquer. Conserver sa raison d'échec serait une
-  évolution utile en production.
-- Le journal Delta ajoute historique et transactions aux fichiers de données.
-- L'exemple observe une transaction et son historique ; il ne démontre pas à lui
-  seul isolation, atomicité et récupération dans tous les scénarios.
-- La pseudonymisation réduit l'exposition de l'identifiant direct, mais un hachage
-  prévisible reste vulnérable aux attaques par dictionnaire.
-- Une vue Gold utile ne doit contenir que les colonnes nécessaires à son usage.
+- Bronze/Silver/Gold are primarily levels of quality and responsibility.
+  Separate paths or tables are one possible materialization.
+- A reject is data to diagnose. Storing its failure reason would be a useful
+  production enhancement.
+- The Delta log adds history and transactions to data files.
+- The example observes a transaction and its history; alone, it does not prove
+  isolation, atomicity, and recovery in every scenario.
+- Pseudonymization reduces direct identifier exposure, but predictable hashing
+  remains vulnerable to dictionary attacks.
+- A useful Gold view should contain only columns required for its purpose.
 
-## Repli sans permissions
+## Fallback without permissions
 
-Garder `WRITE_ENABLED = False` et exécuter toutes les règles en mémoire. Ne pas
-présenter ce mode comme une vérification de persistance, de concurrence ou
-d'ACID. Le repli conserve les objectifs de transformation et de qualité.
+Keep `WRITE_ENABLED = False` and run every rule in memory. Do not present this
+mode as a persistence, concurrency, or ACID test. The fallback preserves the
+transformation and quality objectives.
 
-## Erreurs fréquentes
+## Common errors
 
-| Symptôme | Cause | Réponse |
+| Symptom | Cause | Response |
 |---|---|---|
-| `review_status` absent au `UPDATE` | Colonne ajoutée après l'écriture | Ajouter le statut à `silver_df` avant le premier `save` |
-| Erreur DeltaTable/Delta | Compute ou workspace ne fournit pas l'intégration | Utiliser le repli et signaler la limite |
-| Écriture refusée | Catalogue/volume ou droits incorrects | Ne jamais tester dans un chemin partagé arbitraire |
-| `gold_safe` conserve un identifiant direct | Sélection trop large | Sélectionner explicitement les colonnes finales |
-| Les étudiants parlent d'anonymisation | Confidentialité confondue avec hachage | Discuter réidentification, accès, secret et contexte |
+| `review_status` missing at `UPDATE` | Column added after the write | Add the status to `silver_df` before the first `save` |
+| DeltaTable/Delta error | Compute or workspace lacks the integration | Use the fallback and note the limitation |
+| Write refused | Incorrect catalog/volume or permissions | Never test in an arbitrary shared path |
+| `gold_safe` retains a direct identifier | Selection too broad | Explicitly select the final columns |
+| Students mention anonymization | Privacy confused with hashing | Discuss re-identification, access, secrets, and context |
 
-## Contrôles attendus
+## Expected checks
 
 - `valid + rejected == deduplicated`.
-- Aucun `admission_id` dupliqué en Silver.
-- Aucune date ou service nul en Silver.
-- Aucun `patient_token` dans la vue pseudonymisée.
-- En mode Delta : au moins deux versions après l'écriture puis la mise à jour.
+- No duplicate `admission_id` in Silver.
+- No null date or service in Silver.
+- No `patient_token` in the pseudonymized view.
+- In Delta mode: at least two versions after the write and update.
 
-## Vérification enseignant
+## Instructor verification
 
-Exécuter `31_tp3_corrige.py` sur le compute ciblé. Tester séparément les chemins
-Unity Catalog avec un compte étudiant et un compte enseignant. La démonstration
-de mise à jour et l'historique dépendent du support Delta réel du workspace.
+Run `31_tp3_corrige.py` on the target compute. Separately test the Unity Catalog
+paths with a student account and an instructor account. The update and history
+demonstration depends on the workspace's actual Delta support.

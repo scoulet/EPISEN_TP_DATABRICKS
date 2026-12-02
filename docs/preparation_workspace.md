@@ -1,22 +1,22 @@
-# Préparer le workspace Databricks
+# Prepare the Databricks workspace
 
-## Déploiement sans credentials cloud
+## Deployment without cloud credentials
 
-1. Importez le dépôt comme **Git folder** depuis l'URL GitHub.
-2. Ouvrez `notebooks/00_verification_workspace.py`.
-3. Attachez un compute autorisé par votre établissement.
-4. Exécutez toutes ses cellules.
+1. Import the repository as a **Git folder** from its GitHub URL.
+2. Open `notebooks/00_verification_workspace.py`.
+3. Attach compute authorized by your institution.
+4. Run all its cells.
 
-Il n'est pas nécessaire de créer un cluster classique, un mount DBFS ou des
-credentials AWS/Azure/GCP.
+There is no need to create a classic cluster, a DBFS mount, or AWS/Azure/GCP
+credentials.
 
-## Préparer Unity Catalog, si l'enseignant dispose des droits
+## Prepare Unity Catalog, if the instructor has permissions
 
-Choisissez un catalogue et un schéma dédiés. L'administrateur peut par exemple
-créer un volume `episen_tp` et accorder aux étudiants les droits d'utiliser le
-catalogue, le schéma et le volume.
+Choose a dedicated catalog and schema. For example, the administrator can
+create an `episen_tp` volume and grant students permission to use the catalog,
+schema, and volume.
 
-Dans les notebooks, renseignez :
+In the notebooks, set:
 
 ```python
 CATALOG_NAME = "workspace"
@@ -25,25 +25,24 @@ VOLUME_NAME = "tp"
 STUDENT_ID = "etudiant_01"
 ```
 
-Chaque étudiant doit écrire dans son sous-dossier :
-`/Volumes/<catalogue>/<schéma>/<volume>/<student_id>`.
+Each student must write to their own subfolder:
+`/Volumes/<catalog>/<schema>/<volume>/<student_id>`.
 
-Ne lancez jamais `DROP`, `overwrite` ou `DELETE` sur une ressource partagée qui ne
-porte pas l'identifiant de l'étudiant.
+Never run `DROP`, `overwrite`, or `DELETE` on a shared resource that does not
+contain the student's identifier.
 
-## Repli sans volume ni Delta
+## Fallback without a volume or Delta
 
-- Gardez `WRITE_ENABLED = False`.
-- Exécutez les DataFrames, nettoyages, jointures, agrégations et contrôles en
-  mémoire.
-- Pour TP3, observez une simulation `Bronze/Silver/Gold` avec des DataFrames.
-- Signalez aux étudiants que cette variante ne valide ni la persistance, ni
-  l'historique Delta, ni les opérations transactionnelles.
+- Keep `WRITE_ENABLED = False`.
+- Run DataFrame operations, cleaning, joins, aggregations, and checks in memory.
+- For TP3, observe a `Bronze/Silver/Gold` simulation using DataFrames.
+- Tell students that this variant validates neither persistence, Delta history,
+  nor transactional operations.
 
-## Avant le cours
+## Before class
 
-- Tester la création d'un DataFrame simple et l'usage de `spark`.
-- Tester un compte étudiant réel, y compris les droits de lecture/écriture.
-- Vérifier la durée réelle des cellules avec `small`.
-- Ne pas lancer `scale_demo` pendant une séance ordinaire.
-- Mesurer l'espace occupé avant d'annoncer une taille.
+- Test creating a simple DataFrame and using `spark`.
+- Test a real student account, including read/write permissions.
+- Check the actual cell duration with `small`.
+- Do not run `scale_demo` during a regular class.
+- Measure the occupied space before announcing a size.

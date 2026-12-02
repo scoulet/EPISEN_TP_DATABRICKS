@@ -1,12 +1,12 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # TP2 — Transformer des données à grande échelle
+# MAGIC # TP2 — Transform data at scale
 # MAGIC
-# MAGIC **Durée : 3 h — données synthétiques.**
+# MAGIC **Duration: 3 h — synthetic data.**
 # MAGIC
-# MAGIC Nous allons rendre les admissions exploitables : typer les dates, traiter les
-# MAGIC valeurs absentes, éliminer les doublons, joindre le référentiel puis agréger.
-# MAGIC Chaque rejet devra rester explicable.
+# MAGIC We will make admissions usable: cast dates, handle missing values, remove
+# MAGIC duplicates, join the reference table, and aggregate. Every reject must remain
+# MAGIC explainable.
 
 # COMMAND ----------
 
@@ -19,16 +19,16 @@ from pyspark.sql import functions as F
 
 raw_admissions = build_admissions(profile="small")
 services = build_services()
-print("Lignes brutes :", raw_admissions.count())
+print("Raw rows:", raw_admissions.count())
 display(raw_admissions.limit(10))
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Mesurer avant de nettoyer — 20 min
+# MAGIC ## 1. Measure before cleaning — 20 min
 # MAGIC
-# MAGIC Une règle métier utile doit être quantifiée avant d'être appliquée. Sinon,
-# MAGIC on risque de masquer une erreur d'ingestion au lieu de la corriger.
+# MAGIC A useful business rule must be quantified before it is applied. Otherwise,
+# MAGIC an ingestion error could be hidden instead of corrected.
 
 # COMMAND ----------
 
@@ -42,23 +42,23 @@ display(raw_quality)
 
 # COMMAND ----------
 
-# TODO 1 — comptez les lignes portant un type d'admission « programme » ou
-# « PROGRAMME » grâce à lower().
+# TODO 1 — count rows with an admission type of "scheduled" or "SCHEDULED"
+# using lower().
 inconsistent_case_count = 0
-print("Cas à normaliser :", inconsistent_case_count)
+print("Cases to normalize:", inconsistent_case_count)
 
 # COMMAND ----------
 
 assert inconsistent_case_count > 0
-print("OK — le défaut de casse a été mesuré.")
+print("OK — case inconsistency measured.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2. Typage et valeurs nulles — 35 min
+# MAGIC ## 2. Casting and null values — 35 min
 # MAGIC
-# MAGIC Une date reçue comme texte peut être invalide. Le typage doit donc créer une
-# MAGIC valeur nulle contrôlée, puis une règle doit décider si la ligne est rejetée.
+# MAGIC A date received as text may be invalid. Casting must therefore create a
+# MAGIC controlled null value, and a rule must then decide whether to reject the row.
 
 # COMMAND ----------
 
@@ -75,7 +75,7 @@ typed = (
     .withColumn("admission_type", F.lower(F.trim(F.col("admission_type_raw"))))
 )
 
-# TODO 2 — comptez les dates d'admission devenues NULL.
+# TODO 2 — count admission dates that became NULL.
 invalid_admission_dates = 0
 display(
     typed.filter(F.col("admission_date").isNull()).select(
@@ -90,35 +90,35 @@ check_columns(
     typed,
     {"admission_date", "discharge_date", "service_code_normalized", "admission_type"},
 )
-print("OK — colonnes typées et invalides visibles.")
+print("OK — typed columns and invalid values are visible.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Dédupliquer — 25 min
+# MAGIC ## 3. Deduplicate — 25 min
 # MAGIC
-# MAGIC Deux lignes avec le même `admission_id` peuvent doubler un indicateur. On
-# MAGIC attribue un rang par identifiant puis on conserve un seul exemplaire. Ici les
-# MAGIC doublons sont exacts ; une vraie règle de sélection doit être documentée.
+# MAGIC Two rows with the same `admission_id` can double an indicator. Assign a rank
+# MAGIC per identifier, then keep only one occurrence. The duplicates here are
+# MAGIC exact; a real selection rule must be documented.
 
 # COMMAND ----------
 
-# TODO 3 — définissez une fenêtre par admission_id, triée par admission_date_raw,
-# puis gardez row_number == 1 dans deduplicated.
+# TODO 3 — define a window by admission_id, ordered by admission_date_raw, then
+# keep row_number == 1 in deduplicated.
 deduplicated = typed  # TODO
 
 # COMMAND ----------
 
 assert deduplicated.count() == deduplicated.select("admission_id").distinct().count()
-print("OK — admission_id est unique après déduplication.")
+print("OK — admission_id is unique after deduplication.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Joindre le référentiel — 30 min
+# MAGIC ## 4. Join the reference table — 30 min
 # MAGIC
-# MAGIC Une jointure interne exclut les codes inconnus. Nous faisons d'abord une
-# MAGIC jointure gauche pour **observer** les admissions qui n'ont pas de service.
+# MAGIC An inner join excludes unknown codes. We first use a left join to
+# MAGIC **observe** admissions that have no matching service.
 
 # COMMAND ----------
 
@@ -128,25 +128,24 @@ enriched = deduplicated.alias("a").join(
     "left",
 ).select("a.*", "s.service_name", "s.service_family")
 
-# TODO 4 — comptez les lignes où service_name est null.
+# TODO 4 — count rows where service_name is null.
 unknown_service_count = 0
-print("Admissions avec service inconnu :", unknown_service_count)
+print("Admissions with unknown service:", unknown_service_count)
 display(enriched.filter(F.col("service_name").isNull()).limit(10))
 
 # COMMAND ----------
 
 assert "service_name" in enriched.columns
 assert unknown_service_count > 0
-print("OK — la jointure a conservé les rejets potentiels visibles.")
+print("OK — the join kept potential rejects visible.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. Séparer valides et rejets — 25 min
+# MAGIC ## 5. Separate valid rows and rejects — 25 min
 # MAGIC
-# MAGIC Une ligne valide doit avoir un identifiant patient, un service connu et des
-# MAGIC dates cohérentes. Les rejets sont conservés pour être corrigés ; ils ne sont
-# MAGIC pas effacés silencieusement.
+# MAGIC A valid row must have a patient identifier, a known service, and consistent
+# MAGIC dates. Rejects are retained for correction; they are not silently erased.
 
 # COMMAND ----------
 
@@ -158,28 +157,28 @@ valid_rule = (
     & F.col("service_name").isNotNull()
 )
 
-# TODO 5 — créez valid_admissions en appliquant valid_rule.
-# Créez rejected_admissions comme son complément logique, en gérant les NULL.
+# TODO 5 — create valid_admissions by applying valid_rule.
+# Create rejected_admissions as its logical complement, handling NULLs.
 valid_admissions = enriched  # TODO
 rejected_admissions = enriched  # TODO
 
-print("Valides :", valid_admissions.count())
-print("Rejets :", rejected_admissions.count())
+print("Valid:", valid_admissions.count())
+print("Rejects:", rejected_admissions.count())
 assert valid_admissions.count() + rejected_admissions.count() == enriched.count()
-print("OK — aucune ligne perdue entre valides et rejets.")
+print("OK — no rows lost between valid data and rejects.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. Agréger — 20 min
+# MAGIC ## 6. Aggregate — 20 min
 # MAGIC
-# MAGIC Les agrégations rapprochent les données d'un usage métier. Ici, nous calculons
-# MAGIC le volume par service et la durée moyenne de séjour.
+# MAGIC Aggregations move data closer to a business use. Here, we calculate volume by
+# MAGIC service and average length of stay.
 
 # COMMAND ----------
 
-# TODO 6 — groupez par service_code_normalized et service_name.
-# Calculez n avec count(*) et average_stay_days avec datediff puis avg, arrondi à 1.
+# TODO 6 — group by service_code_normalized and service_name.
+# Compute n with count(*) and average_stay_days with datediff then avg, rounded to 1.
 service_metrics = valid_admissions  # TODO
 display(service_metrics.orderBy(F.desc("n")))
 
@@ -187,21 +186,22 @@ display(service_metrics.orderBy(F.desc("n")))
 
 check_columns(service_metrics, {"service_code_normalized", "service_name", "n", "average_stay_days"})
 assert service_metrics.count() > 0
-print("OK — métriques agrégées.")
+print("OK — aggregate metrics.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 7. Partitionnement et formats — 25 min
+# MAGIC ## 7. Partitioning and formats — 25 min
 # MAGIC
-# MAGIC `repartition` organise un calcul en partitions mémoire. `partitionBy` peut
-# MAGIC organiser des fichiers sur disque. Ce n'est pas la même opération. Ne
-# MAGIC concluez pas qu'un format est plus rapide sans mesurer votre charge réelle.
+# MAGIC `repartition` organizes a computation into in-memory partitions.
+# MAGIC `partitionBy` can organize files on disk. These are different operations.
+# MAGIC Do not conclude that one format is faster without measuring your actual
+# MAGIC workload.
 
 # COMMAND ----------
 
 repartitioned = valid_admissions.repartition(4, "service_code_normalized")
-print("Partitions logiques :", repartitioned.rdd.getNumPartitions())
+print("Logical partitions:", repartitioned.rdd.getNumPartitions())
 repartitioned.groupBy("service_code_normalized").count().explain()
 
 CATALOG_NAME = "workspace"
@@ -214,23 +214,23 @@ OUTPUT_ROOT = f"/Volumes/{CATALOG_NAME}/{SCHEMA_NAME}/{VOLUME_NAME}/{STUDENT_ID}
 # COMMAND ----------
 
 if WRITE_ENABLED:
-    # TODO 7 — écrivez CSV puis Parquet dans les chemins ci-dessous.
+    # TODO 7 — write CSV and then Parquet to the paths below.
     csv_path = f"{OUTPUT_ROOT}/admissions_csv"
     parquet_path = f"{OUTPUT_ROOT}/admissions_parquet"
-    # Écrivez valid_admissions dans les deux formats.
+    # Write valid_admissions in both formats.
     csv_read = spark.read.option("header", "true").csv(csv_path)
     parquet_read = spark.read.parquet(parquet_path)
-    print("Schémas CSV :\n", csv_read.schema.simpleString())
-    print("Schémas Parquet :\n", parquet_read.schema.simpleString())
+    print("CSV schema:\n", csv_read.schema.simpleString())
+    print("Parquet schema:\n", parquet_read.schema.simpleString())
 else:
-    print("Comparaison pratique désactivée : observe le schéma et les colonnes typées en mémoire.")
-    print("CSV stocke chaque valeur comme texte ; Parquet conserve un schéma et les types.")
+    print("Practical comparison disabled: observe the schema and typed columns in memory.")
+    print("CSV stores each value as text; Parquet preserves a schema and types.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Bilan — 10 min
+# MAGIC ## Recap — 10 min
 # MAGIC
-# MAGIC Décrivez : une valeur à rejet, une normalisation, une jointure à gauche,
-# MAGIC l'utilité de conserver les rejets et la différence entre partition mémoire et
-# MAGIC fichier.
+# MAGIC Describe: a value to reject, a normalization, a left join, the benefit of
+# MAGIC retaining rejects, and the difference between an in-memory partition and a
+# MAGIC file partition.

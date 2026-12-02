@@ -1,17 +1,17 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # TP3 — Construire un mini Data Lakehouse
+# MAGIC # TP3 — Build a small Data Lakehouse
 # MAGIC
-# MAGIC **Durée : 3 h — données synthétiques.**
+# MAGIC **Duration: 3 h — synthetic data.**
 # MAGIC
-# MAGIC Nous allons matérialiser trois couches logiques :
+# MAGIC We will materialize three logical layers:
 # MAGIC
-# MAGIC - **Bronze** : copie fidèle de l'ingestion ;
-# MAGIC - **Silver** : données nettoyées et contrôlées ;
-# MAGIC - **Gold** : données prêtes pour un indicateur.
+# MAGIC - **Bronze**: faithful copy of the ingested data;
+# MAGIC - **Silver**: cleaned and checked data;
+# MAGIC - **Gold**: data ready for an indicator.
 # MAGIC
-# MAGIC Les couches décrivent d'abord des responsabilités. Elles peuvent devenir des
-# MAGIC chemins ou des tables différents si le stockage le permet.
+# MAGIC Layers primarily describe responsibilities. They can become separate paths
+# MAGIC or tables if storage allows.
 
 # COMMAND ----------
 
@@ -30,9 +30,9 @@ services = build_services()
 # MAGIC %md
 # MAGIC ## 1. Configuration — 15 min
 # MAGIC
-# MAGIC Unity Catalog sert à gouverner les chemins du volume. Avec les permissions
-# MAGIC minimales, nous pouvons exécuter le pipeline en DataFrames mémoire ; nous
-# MAGIC n'appellerons toutefois pas cela une démonstration Delta.
+# MAGIC Unity Catalog governs volume paths. With minimal permissions, we can run the
+# MAGIC pipeline with in-memory DataFrames; however, that is not a Delta
+# MAGIC demonstration.
 
 # COMMAND ----------
 
@@ -46,20 +46,20 @@ OUTPUT_ROOT = f"/Volumes/{CATALOG_NAME}/{SCHEMA_NAME}/{VOLUME_NAME}/{STUDENT_ID}
 BRONZE_PATH = f"{OUTPUT_ROOT}/bronze"
 SILVER_PATH = f"{OUTPUT_ROOT}/silver"
 GOLD_PATH = f"{OUTPUT_ROOT}/gold"
-print("Racine :", OUTPUT_ROOT)
+print("Root:", OUTPUT_ROOT)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2. Bronze — conserver l'ingestion — 25 min
+# MAGIC ## 2. Bronze — preserve ingestion — 25 min
 # MAGIC
-# MAGIC Bronze garde une trace aussi fidèle que possible, y compris des défauts.
-# MAGIC Ajouter une date d'ingestion est une transformation de traçabilité, pas un
-# MAGIC nettoyage du contenu.
+# MAGIC Bronze keeps a record as faithfully as possible, including defects. Adding
+# MAGIC an ingestion timestamp is a traceability transformation, not content
+# MAGIC cleaning.
 
 # COMMAND ----------
 
-# TODO 1 — ajoutez ingested_at avec current_timestamp() dans bronze_df.
+# TODO 1 — add ingested_at with current_timestamp() to bronze_df.
 bronze_df = raw  # TODO
 check_columns(bronze_df, {"admission_id", "admission_date_raw", "ingested_at"})
 display(bronze_df.limit(10))
@@ -69,17 +69,17 @@ display(bronze_df.limit(10))
 if WRITE_ENABLED:
     bronze_df.write.format("delta").mode("overwrite").save(BRONZE_PATH)
     assert spark.read.format("delta").load(BRONZE_PATH).count() == bronze_df.count()
-    print("OK — Bronze Delta écrite.")
+    print("OK — Bronze written to Delta.")
 else:
-    print("Bronze conservée en mémoire pour ce TP ; pas de persistance Delta.")
+    print("Bronze retained in memory for this lab; no Delta persistence.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Silver — nettoyer et documenter — 35 min
+# MAGIC ## 3. Silver — clean and document — 35 min
 # MAGIC
-# MAGIC Silver n'est pas un « meilleur Bronze » vague. Elle applique ici des contrats
-# MAGIC explicites : typage, unicité, service connu, patient présent et dates valides.
+# MAGIC Silver is not vaguely "better Bronze." It applies explicit contracts here:
+# MAGIC typing, uniqueness, known service, present patient, and valid dates.
 
 # COMMAND ----------
 
@@ -111,9 +111,9 @@ quality_rule = (
     & F.col("service_name").isNotNull()
 )
 
-# TODO 2 — ajoutez quality_status ("valid" ou "rejected") puis séparez silver_df
-# et rejected_df. Ajoutez review_status="pending" à silver_df : la colonne doit
-# exister avant l'écriture Delta. L'objectif est de conserver deux populations.
+# TODO 2 — add quality_status ("valid" or "rejected"), then separate silver_df
+# and rejected_df. Add review_status="pending" to silver_df: the column must
+# exist before the Delta write. The goal is to retain two populations.
 with_quality = joined  # TODO
 silver_df = with_quality  # TODO
 rejected_df = with_quality  # TODO
@@ -123,21 +123,21 @@ rejected_df = with_quality  # TODO
 assert silver_df.count() + rejected_df.count() == deduplicated.count()
 assert silver_df.filter(F.col("quality_status") != "valid").count() == 0
 assert rejected_df.filter(F.col("quality_status") != "rejected").count() == 0
-print("OK — validités séparées sans perte.")
+print("OK — valid and invalid rows separated without loss.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Gold — exposer un indicateur — 25 min
+# MAGIC ## 4. Gold — expose an indicator — 25 min
 # MAGIC
-# MAGIC Gold ne recopie pas Silver : elle réduit la granularité pour répondre à une
-# MAGIC question. Ici : combien d'admissions par mois et service, avec durée moyenne ?
+# MAGIC Gold does not copy Silver: it reduces granularity to answer a question.
+# MAGIC Here: how many admissions per month and service, with what average duration?
 
 # COMMAND ----------
 
-# TODO 3 — utilisez silver_df pour créer admission_month au format yyyy-MM,
-# puis groupez par admission_month, service_code_normalized et service_name.
-# Nommez les métriques admissions et average_stay_days.
+# TODO 3 — use silver_df to create admission_month in yyyy-MM format, then group
+# by admission_month, service_code_normalized, and service_name.
+# Name the metrics admissions and average_stay_days.
 gold_df = silver_df  # TODO
 display(gold_df.orderBy("admission_month", "service_name").limit(20))
 
@@ -148,7 +148,7 @@ check_columns(
     {"admission_month", "service_code_normalized", "service_name", "admissions", "average_stay_days"},
 )
 assert gold_df.count() > 0
-print("OK — couche Gold agrégée.")
+print("OK — Gold layer aggregated.")
 
 # COMMAND ----------
 
@@ -157,18 +157,18 @@ if WRITE_ENABLED:
     gold_df.write.format("delta").mode("overwrite").save(GOLD_PATH)
     assert spark.read.format("delta").load(SILVER_PATH).count() == silver_df.count()
     assert spark.read.format("delta").load(GOLD_PATH).count() == gold_df.count()
-    print("OK — Silver et Gold persistées en Delta.")
+    print("OK — Silver and Gold persisted in Delta.")
 else:
-    print("Silver et Gold disponibles en mémoire uniquement.")
+    print("Silver and Gold available in memory only.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. Mise à jour et historique Delta — 25 min
+# MAGIC ## 5. Delta update and history — 25 min
 # MAGIC
-# MAGIC Delta enregistre des versions de fichiers et un journal des transactions.
-# MAGIC Nous mettons à jour une ligne précise et observons l'historique. Cela illustre
-# MAGIC une transaction et sa traçabilité, pas toutes les propriétés ACID.
+# MAGIC Delta records file versions and a transaction log. We update one specific
+# MAGIC row and observe its history. This illustrates a transaction and its
+# MAGIC traceability, not every ACID property.
 
 # COMMAND ----------
 
@@ -177,7 +177,7 @@ if WRITE_ENABLED:
 
     first_id = silver_df.select("admission_id").first()["admission_id"]
     table = DeltaTable.forPath(spark, SILVER_PATH)
-    # TODO 4 — mettez à jour first_id vers "reviewed" avec DeltaTable.update.
+    # TODO 4 — update first_id to "reviewed" with DeltaTable.update.
     table.update(
         condition=F.col("admission_id") == first_id,
         set={"review_status": F.lit("reviewed")},
@@ -187,18 +187,18 @@ if WRITE_ENABLED:
         F.col("admission_id") == first_id
     )
     assert updated.first()["review_status"] == "reviewed"
-    print("OK — mise à jour visible et historique Delta disponible.")
+    print("OK — update visible and Delta history available.")
 else:
-    print("Démonstration Delta non exécutée : permissions ou volume non disponibles.")
+    print("Delta demonstration not run: permissions or volume unavailable.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. Qualité et confidentialité — 35 min
+# MAGIC ## 6. Quality and privacy — 35 min
 # MAGIC
-# MAGIC Une donnée synthétique évite les risques d'un jeu patient réel, mais les
-# MAGIC règles restent proches d'un contexte sensible : minimiser les colonnes,
-# MAGIC contrôler les identifiants et limiter les exports.
+# MAGIC Synthetic data avoids the risks of a real patient dataset, but the rules
+# MAGIC remain relevant to sensitive contexts: minimize columns, control
+# MAGIC identifiers, and limit exports.
 
 # COMMAND ----------
 
@@ -216,9 +216,9 @@ assert all(quality_checks.values())
 
 # COMMAND ----------
 
-# TODO 5 — construisez patient_h anonymisé avec sha2. Conservez uniquement
-# admission_id, admission_date, service_code_normalized et patient_h.
-# Important : ce hachage pédagogique n'est pas une anonymisation.
+# TODO 5 — build pseudonymized patient_h with sha2. Keep only admission_id,
+# admission_date, service_code_normalized, and patient_h.
+# Important: this educational hash is not anonymization.
 gold_safe = silver_df  # TODO
 check_columns(
     gold_safe,
@@ -226,15 +226,15 @@ check_columns(
 )
 assert "patient_token" not in gold_safe.columns
 assert gold_safe.filter(F.col("patient_h").isNull()).count() == 0
-print("OK — identifiant direct absent du résultat.")
+print("OK — direct identifier absent from the result.")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Bilan — 20 min
+# MAGIC ## Recap — 20 min
 # MAGIC
-# MAGIC 1. Quelles responsabilités attribuez-vous à chaque couche ?
-# MAGIC 2. Pourquoi les rejets sont-ils conservés ?
-# MAGIC 3. Quelle preuve obtenez-vous de l'historique Delta ici ?
-# MAGIC 4. Pourquoi la pseudonymisation n'est-elle pas une anonymisation ?
-# MAGIC 5. Quelles autorisations supplémentaires faudrait-il en production ?
+# MAGIC 1. What responsibilities would you assign to each layer?
+# MAGIC 2. Why are rejects retained?
+# MAGIC 3. What evidence of Delta history do you obtain here?
+# MAGIC 4. Why is pseudonymization not anonymization?
+# MAGIC 5. What additional permissions would be needed in production?
