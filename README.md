@@ -15,18 +15,34 @@ describe any real patient.
 Each lab includes an executable solution and an
 [instructor guide](fiches/).
 
-## Getting started
+## Import directly from Git into Databricks
 
-1. Import or clone the repository into a Databricks **Git folder**.
-2. Attach a PySpark-compatible compute resource. Serverless is suitable if the
+Repository URL:
+`https://github.com/scoulet/EPISEN_TP_DATABRICKS.git`
+
+1. In Databricks, open **Workspace**.
+2. Select **Create → Git folder**.
+3. Paste the repository URL above.
+4. Select **Git provider: GitHub**, branch **main**, and a destination folder.
+5. Confirm the creation. The whole repository is now linked to Git; no ZIP or
+   individual notebook upload is required.
+6. Attach a PySpark-compatible compute resource. Serverless is suitable if the
    workspace administrator allows it.
-3. Run `notebooks/00_verification_workspace.py`.
-4. Open the student notebook for the selected lab.
-5. For writes, follow the [workspace preparation guide](docs/preparation_workspace.md).
+7. Run `notebooks/00_verification_workspace.py`.
+8. Open the student notebook for the selected lab.
+9. For writes, follow the [workspace preparation guide](docs/preparation_workspace.md).
 
 The notebooks use **Databricks Python source** format: `# COMMAND ----------`
 separators and `# MAGIC` Markdown cells are recognized during import. They can
 also be opened as regular Python files.
+
+Because all labs and the shared generator stay in the same Git folder, relative
+`%run ./00_generateur` calls continue to work. Use the Git folder's **Pull**
+action to retrieve future repository updates.
+
+The repository is public, so students do not need a GitHub account merely to
+clone it. A configured GitHub credential is required only if students must push
+changes; run-only students can keep the folder in read-only use.
 
 ## Data
 

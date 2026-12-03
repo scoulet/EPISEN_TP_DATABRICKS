@@ -1,14 +1,26 @@
 # Prepare the Databricks workspace
 
-## Deployment without cloud credentials
+## Direct Git import
 
-1. Import the repository as a **Git folder** from its GitHub URL.
-2. Open `notebooks/00_verification_workspace.py`.
-3. Attach compute authorized by your institution.
-4. Run all its cells.
+Use Databricks **Git folders** rather than uploading notebook files one by one.
+This preserves notebook relationships and lets students pull updates.
+
+1. In **Workspace**, select **Create → Git folder**.
+2. Enter:
+   `https://github.com/scoulet/EPISEN_TP_DATABRICKS.git`.
+3. Select the **GitHub** provider, branch **main**, and a destination folder.
+4. Confirm, then open `notebooks/00_verification_workspace.py`.
+5. Attach compute authorized by your institution.
+6. Run all its cells.
 
 There is no need to create a classic cluster, a DBFS mount, or AWS/Azure/GCP
-credentials.
+credentials. Cloning this public repository does not require students to push
+with a GitHub account.
+
+Do not use **Workspace → Import → File** for the complete course: that method can
+break the repository layout and requires separate imports of the shared
+generator. If a workspace policy blocks Git folders, ask the administrator to
+allow GitHub access for the repository.
 
 ## Prepare Unity Catalog, if the instructor has permissions
 
